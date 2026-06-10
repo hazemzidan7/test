@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اختبار شامل / Full Test</title>
+<style>
+  :root{
+    --bg:#f5f7fa;
+    --card:#ffffff;
+    --primary:#3b6ea5;
+    --primary-dark:#2c5380;
+    --text:#2d3436;
+    --muted:#7f8c8d;
+    --border:#e0e4e8;
+    --correct:#2e7d32;
+    --wrong:#c0392b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    margin:0;
+    padding:0;
+    line-height:1.7;
+  }
+  .topbar{
+    background:var(--card);
+    border-bottom:1px solid var(--border);
+    padding:12px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .topbar h1{
+    font-size:18px;
+    margin:0;
+    color:var(--primary-dark);
+  }
+  #langBtn{
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    padding:8px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:14px;
+  }
+  #langBtn:hover{background:var(--primary-dark);}
+  .container{
+    max-width:760px;
+    margin:30px auto;
+    padding:0 16px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:24px;
+    margin-bottom:18px;
+  }
+  h2{
+    color:var(--primary-dark);
+    margin-top:0;
+    border-bottom:2px solid var(--border);
+    padding-bottom:10px;
+  }
+  label{display:block; margin-bottom:8px; font-weight:600;}
+  input[type=text]{
+    width:100%;
+    padding:10px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    font-size:15px;
+  }
+  .btn{
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    padding:12px 28px;
+    border-radius:6px;
+    font-size:16px;
+    cursor:pointer;
+    margin-top:14px;
+  }
+  .btn:hover{background:var(--primary-dark);}
+  .btn:disabled{background:#b0bec5; cursor:not-allowed;}
+  #timer{
+    font-weight:bold;
+    color:var(--primary-dark);
+    font-size:16px;
+  }
+  .question{
+    margin-bottom:22px;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--border);
+  }
+  .question:last-child{border-bottom:none;}
+  .qtext{font-weight:600; margin-bottom:10px;}
+  .options label{
+    font-weight:normal;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 8px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .options label:hover{background:#f0f4f8;}
+  .fillinput{
+    width:100%;
+    padding:8px;
+    border:1px solid var(--border);
+    border-radius:6px;
+  }
+  .hidden{display:none;}
+  .section-title{
+    text-align:center;
+    color:var(--primary-dark);
+    margin-bottom:6px;
+  }
+  .progress{
+    text-align:center;
+    color:var(--muted);
+    margin-bottom:20px;
+    font-size:14px;
+  }
+  .result-row{
+    display:flex;
+    justify-content:space-between;
+    padding:10px 0;
+    border-bottom:1px solid var(--border);
+    font-size:16px;
+  }
+  .result-row:last-child{border-bottom:none;}
+  .grade{
+    font-size:24px;
+    font-weight:bold;
+    text-align:center;
+    margin:16px 0;
+    color:var(--primary-dark);
+  }
+  .reviewQ{margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);}
+  .ans-correct{color:var(--correct); font-weight:600;}
+  .ans-wrong{color:var(--wrong); font-weight:600;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1 data-i18n="siteTitle">اختبار شامل</h1>
+  <button id="langBtn" onclick="toggleLang()">English</button>
+</div>
+
+<div class="container">
+
+  <!-- Start Screen -->
+  <div class="card" id="startScreen">
+    <h2 data-i18n="welcome">مرحبًا بك</h2>
+    <p data-i18n="instructions">سيبدأ المؤقت (35 دقيقة) بمجرد دخولك للاختبار. الاختبار يتكون من جزأين: اختبار الأساسيات، ثم اختبار تحليل البيانات. لا يمكنك الانتقال للجزء الثاني قبل إنهاء الجزء الأول.</p>
+    <label data-i18n="enterName">الرجاء كتابة اسمك للدخول إلى الاختبار</label>
+    <input type="text" id="nameInput" placeholder="">
+    <br>
+    <button class="btn" onclick="startExam()" data-i18n="startBtn">بدء الاختبار</button>
+  </div>
+
+  <!-- Exam Screen -->
+  <div class="card hidden" id="examScreen">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span id="timer">35:00</span>
+      <span id="userNameDisplay"></span>
+    </div>
+    <h2 class="section-title" id="sectionTitle"></h2>
+    <div class="progress" id="progressText"></div>
+    <div id="questionsContainer"></div>
+    <button class="btn" id="nextBtn" onclick="nextSection()" data-i18n="nextBtn">التالي</button>
+    <button class="btn hidden" id="submitBtn" onclick="submitExam()" data-i18n="submitBtn">إرسال</button>
+  </div>
+
+  <!-- Result Screen -->
+  <div class="card hidden" id="resultScreen">
+    <h2 data-i18n="resultTitle">النتيجة النهائية</h2>
+    <div id="resultBody"></div>
+    <h3 data-i18n="reviewTitle" style="margin-top:24px;">مراجعة الإجابات</h3>
+    <div id="reviewBody"></div>
+  </div>
+
+</div>
+
+<script>
+/* ====================== TRANSLATIONS ====================== */
+const UI = {
+  ar: {
+    siteTitle: "اختبار شامل",
+    welcome: "مرحبًا بك",
+    instructions: "سيبدأ المؤقت (35 دقيقة) بمجرد دخولك للاختبار. الاختبار يتكون من جزأين: اختبار الأساسيات، ثم اختبار تحليل البيانات. لا يمكنك الانتقال للجزء الثاني قبل إنهاء الجزء الأول.",
+    enterName: "الرجاء كتابة اسمك للدخول إلى الاختبار",
+    startBtn: "بدء الاختبار",
+    nextBtn: "التالي",
+    submitBtn: "إرسال",
+    namePlaceholder: "اكتب اسمك هنا",
+    sec1Title: "اختبار الأساسيات",
+    sec2Title: "اختبار تحليل البيانات",
+    part1: "القسم الأول: اختر الإجابة الصحيحة",
+    part2: "القسم الثاني: أكمل",
+    progress: "سؤال {n} من {total}",
+    fillPlaceholder: "اكتب إجابتك هنا",
+    resultTitle: "النتيجة النهائية",
+    reviewTitle: "مراجعة الإجابات",
+    nameLabel: "الاسم",
+    scoreLabel: "الدرجة",
+    percentLabel: "النسبة المئوية",
+    section1Score: "درجة اختبار الأساسيات",
+    section2Score: "درجة اختبار تحليل البيانات",
+    timeUsed: "الوقت المستغرق",
+    evaluation: "التقييم",
+    yourAnswer: "إجابتك",
+    correctAnswer: "الإجابة الصحيحة",
+    noAnswer: "(بدون إجابة)",
+    grades: {
+      excellent: "ممتاز",
+      veryGood: "جيد جدًا",
+      good: "جيد",
+      pass: "مقبول",
+      fail: "ضعيف"
+    },
+    pleaseEnterName: "من فضلك اكتب اسمك أولًا",
+    pleaseAnswerAll: "من فضلك أجب عن جميع الأسئلة قبل المتابعة",
+    timeUp: "انتهى الوقت! سيتم إرسال إجاباتك تلقائيًا."
+  },
+  en: {
+    siteTitle: "Full Test",
+    welcome: "Welcome",
+    instructions: "The 35-minute timer will start as soon as you enter the test. The test has two parts: Programming Fundamentals, then Data Analysis Basics. You cannot move to part two before finishing part one.",
+    enterName: "Please enter your name to access the test",
+    startBtn: "Start Test",
+    nextBtn: "Next",
+    submitBtn: "Submit",
+    namePlaceholder: "Type your name here",
+    sec1Title: "Programming Fundamentals Test",
+    sec2Title: "Data Analysis Basics Test",
+    part1: "Part 1: Multiple Choice",
+    part2: "Part 2: Fill in the blank",
+    progress: "Question {n} of {total}",
+    fillPlaceholder: "Type your answer here",
+    resultTitle: "Final Result",
+    reviewTitle: "Answer Review",
+    nameLabel: "Name",
+    scoreLabel: "Score",
+    percentLabel: "Percentage",
+    section1Score: "Fundamentals Test Score",
+    section2Score: "Data Analysis Test Score",
+    timeUsed: "Time Used",
+    evaluation: "Evaluation",
+    yourAnswer: "Your answer",
+    correctAnswer: "Correct answer",
+    noAnswer: "(no answer)",
+    grades: {
+      excellent: "Excellent",
+      veryGood: "Very Good",
+      good: "Good",
+      pass: "Pass",
+      fail: "Fail"
+    },
+    pleaseEnterName: "Please enter your name first",
+    pleaseAnswerAll: "Please answer all questions before continuing",
+    timeUp: "Time is up! Your answers will be submitted automatically."
+  }
+};
+
+/* ====================== QUESTION DATA ====================== */
+// MCQ format: { q:{ar,en}, opts:[{ar,en} x4], a: correctIndex }
+const sec1_mcq = [
+{q:{ar:"ما وظيفة المتغير (Variable) في البرمجة؟",en:"What is the function of a Variable in programming?"},opts:[{ar:"تخزين البيانات",en:"Store data"},{ar:"طباعة البيانات",en:"Print data"},{ar:"حذف البيانات",en:"Delete data"},{ar:"تشغيل البرنامج",en:"Run the program"}],a:0},
+{q:{ar:"أي نوع بيانات يُستخدم لتخزين الأرقام الصحيحة؟",en:"Which data type is used to store integers?"},opts:[{ar:"String",en:"String"},{ar:"Boolean",en:"Boolean"},{ar:"Integer",en:"Integer"},{ar:"Char",en:"Char"}],a:2},
+{q:{ar:"ما ناتج العملية التالية؟ 5 + 3 * 2",en:"What is the result of: 5 + 3 * 2"},opts:[{ar:"16",en:"16"},{ar:"11",en:"11"},{ar:"10",en:"10"},{ar:"13",en:"13"}],a:1},
+{q:{ar:"ما وظيفة جملة if؟",en:"What is the function of an if statement?"},opts:[{ar:"إنشاء متغير",en:"Create a variable"},{ar:"تنفيذ شرط",en:"Execute a condition"},{ar:"تكرار الكود",en:"Repeat code"},{ar:"تعريف دالة",en:"Define a function"}],a:1},
+{q:{ar:"أي من التالي يُعتبر Loop؟",en:"Which of the following is a Loop?"},opts:[{ar:"if",en:"if"},{ar:"switch",en:"switch"},{ar:"for",en:"for"},{ar:"class",en:"class"}],a:2},
+{q:{ar:"ما الفرق بين == و = ؟",en:"What is the difference between == and =?"},opts:[{ar:"لا يوجد فرق",en:"No difference"},{ar:"= للمقارنة و == للإسناد",en:"= for comparison and == for assignment"},{ar:"== للمقارنة و = للإسناد",en:"== for comparison and = for assignment"},{ar:"كلاهما للإسناد",en:"Both are for assignment"}],a:2},
+{q:{ar:"ما نوع البيانات الناتج من التعبير: 5 > 3",en:"What is the resulting data type of: 5 > 3"},opts:[{ar:"Integer",en:"Integer"},{ar:"Boolean",en:"Boolean"},{ar:"String",en:"String"},{ar:"Float",en:"Float"}],a:1},
+{q:{ar:"ما الهدف من الدوال Functions؟",en:"What is the purpose of Functions?"},opts:[{ar:"زيادة حجم البرنامج",en:"Increase program size"},{ar:"تنظيم وإعادة استخدام الكود",en:"Organize and reuse code"},{ar:"حذف الأخطاء",en:"Remove errors"},{ar:"إنشاء متغيرات فقط",en:"Only create variables"}],a:1},
+{q:{ar:"أي من التالي يعتبر لغة برمجة؟",en:"Which of the following is a programming language?"},opts:[{ar:"HTML",en:"HTML"},{ar:"CSS",en:"CSS"},{ar:"Java",en:"Java"},{ar:"SQL",en:"SQL"}],a:2},
+{q:{ar:"ما وظيفة الأمر return داخل الدالة؟",en:"What is the function of the return statement inside a function?"},opts:[{ar:"إنهاء البرنامج",en:"End the program"},{ar:"إعادة قيمة من الدالة",en:"Return a value from the function"},{ar:"طباعة البيانات",en:"Print data"},{ar:"إنشاء كائن",en:"Create an object"}],a:1},
+
+{q:{ar:"ماذا تعني OOP؟",en:"What does OOP stand for?"},opts:[{ar:"تنظيم البيانات",en:"Data organization"},{ar:"البرمجة كائنية التوجه",en:"Object-Oriented Programming"},{ar:"برمجة الشبكات",en:"Network programming"},{ar:"حماية البيانات",en:"Data protection"}],a:1},
+{q:{ar:"ما هو الـ Class؟",en:"What is a Class?"},opts:[{ar:"كائن جاهز",en:"A ready-made object"},{ar:"قالب لإنشاء الكائنات",en:"A template for creating objects"},{ar:"متغير",en:"A variable"},{ar:"دالة",en:"A function"}],a:1},
+{q:{ar:"ما هو الـ Object؟",en:"What is an Object?"},opts:[{ar:"نسخة من الـ Class",en:"An instance of a Class"},{ar:"نوع بيانات",en:"A data type"},{ar:"دالة",en:"A function"},{ar:"حلقة تكرار",en:"A loop"}],a:0},
+{q:{ar:"أي مفهوم يسمح بإخفاء البيانات الحساسة؟",en:"Which concept allows hiding sensitive data?"},opts:[{ar:"Inheritance",en:"Inheritance"},{ar:"Polymorphism",en:"Polymorphism"},{ar:"Encapsulation",en:"Encapsulation"},{ar:"Abstraction",en:"Abstraction"}],a:2},
+{q:{ar:"ما المقصود بالـ Inheritance؟",en:"What is meant by Inheritance?"},opts:[{ar:"تكرار الكود",en:"Repeating code"},{ar:"وراثة الخصائص من Class آخر",en:"Inheriting properties from another class"},{ar:"حذف الكائنات",en:"Deleting objects"},{ar:"إنشاء متغيرات",en:"Creating variables"}],a:1},
+{q:{ar:"أي Access Modifier يجعل العنصر متاحًا داخل نفس الـ Class فقط؟",en:"Which access modifier makes a member accessible only within the same class?"},opts:[{ar:"public",en:"public"},{ar:"protected",en:"protected"},{ar:"private",en:"private"},{ar:"static",en:"static"}],a:2},
+{q:{ar:"ما وظيفة Constructor؟",en:"What is the function of a Constructor?"},opts:[{ar:"حذف الكائن",en:"Delete the object"},{ar:"إنشاء الكائن وتهيئته",en:"Create and initialize the object"},{ar:"طباعة البيانات",en:"Print data"},{ar:"مقارنة الكائنات",en:"Compare objects"}],a:1},
+{q:{ar:"ماذا يعني Polymorphism؟",en:"What does Polymorphism mean?"},opts:[{ar:"تعدد الأشكال",en:"Multiple forms"},{ar:"إخفاء البيانات",en:"Hiding data"},{ar:"إنشاء الكائنات",en:"Creating objects"},{ar:"حذف الكود",en:"Deleting code"}],a:0},
+{q:{ar:"أي كلمة تُستخدم لإنشاء كائن جديد في Java أو C#؟",en:"Which keyword is used to create a new object in Java or C#?"},opts:[{ar:"class",en:"class"},{ar:"object",en:"object"},{ar:"new",en:"new"},{ar:"create",en:"create"}],a:2},
+{q:{ar:"الـ Method هي:",en:"A Method is:"},opts:[{ar:"متغير",en:"A variable"},{ar:"دالة داخل الـ Class",en:"A function inside a class"},{ar:"كائن",en:"An object"},{ar:"نوع بيانات",en:"A data type"}],a:1},
+
+{q:{ar:"ما هي الـ Data Structure؟",en:"What is a Data Structure?"},opts:[{ar:"طريقة لكتابة الأكواد فقط",en:"Only a way to write code"},{ar:"طريقة لتنظيم وتخزين البيانات",en:"A way to organize and store data"},{ar:"لغة برمجة",en:"A programming language"},{ar:"نظام تشغيل",en:"An operating system"}],a:1},
+{q:{ar:"أي Data Structure تعمل بمبدأ FIFO؟",en:"Which data structure works on the FIFO principle?"},opts:[{ar:"Stack",en:"Stack"},{ar:"Queue",en:"Queue"},{ar:"Array",en:"Array"},{ar:"Tree",en:"Tree"}],a:1},
+{q:{ar:"أي Data Structure تعمل بمبدأ LIFO؟",en:"Which data structure works on the LIFO principle?"},opts:[{ar:"Queue",en:"Queue"},{ar:"Stack",en:"Stack"},{ar:"Linked List",en:"Linked List"},{ar:"Graph",en:"Graph"}],a:1},
+{q:{ar:"ما مميزات الـ Array؟",en:"What is an advantage of an Array?"},opts:[{ar:"حجم ديناميكي دائمًا",en:"Always dynamic size"},{ar:"تخزين عناصر من نفس النوع",en:"Stores elements of the same type"},{ar:"تخزين بيانات مختلفة فقط",en:"Only stores different data types"},{ar:"لا يمكن الوصول للعناصر",en:"Elements cannot be accessed"}],a:1},
+{q:{ar:"ما المشكلة الرئيسية في الـ Array؟",en:"What is the main problem with Arrays?"},opts:[{ar:"الوصول بطيء",en:"Slow access"},{ar:"حجم ثابت",en:"Fixed size"},{ar:"لا تخزن بيانات",en:"Doesn't store data"},{ar:"لا تحتوي فهارس",en:"No indices"}],a:1},
+{q:{ar:"أي من التالي يحتوي على Nodes مرتبطة؟",en:"Which of the following consists of linked Nodes?"},opts:[{ar:"Array",en:"Array"},{ar:"Linked List",en:"Linked List"},{ar:"Stack",en:"Stack"},{ar:"Queue",en:"Queue"}],a:1},
+{q:{ar:"أي عملية تُستخدم لإضافة عنصر في الـ Stack؟",en:"Which operation is used to add an element to a Stack?"},opts:[{ar:"Enqueue",en:"Enqueue"},{ar:"Insert",en:"Insert"},{ar:"Push",en:"Push"},{ar:"AddFront",en:"AddFront"}],a:2},
+{q:{ar:"أي عملية تُستخدم لحذف عنصر من الـ Queue؟",en:"Which operation is used to remove an element from a Queue?"},opts:[{ar:"Push",en:"Push"},{ar:"Pop",en:"Pop"},{ar:"Dequeue",en:"Dequeue"},{ar:"RemoveLast",en:"RemoveLast"}],a:2},
+{q:{ar:"أي Data Structure مناسبة للتراجع Undo؟",en:"Which data structure is suitable for Undo operations?"},opts:[{ar:"Queue",en:"Queue"},{ar:"Stack",en:"Stack"},{ar:"Tree",en:"Tree"},{ar:"Array",en:"Array"}],a:1},
+{q:{ar:"الـ Tree Structure تبدأ بعنصر يسمى:",en:"A Tree structure starts with an element called:"},opts:[{ar:"Leaf",en:"Leaf"},{ar:"Child",en:"Child"},{ar:"Root",en:"Root"},{ar:"Node",en:"Node"}],a:2},
+
+{q:{ar:"ما المقصود بالخوارزمية Algorithm؟",en:"What is meant by an Algorithm?"},opts:[{ar:"لغة برمجة",en:"A programming language"},{ar:"خطوات لحل مشكلة",en:"Steps to solve a problem"},{ar:"قاعدة بيانات",en:"A database"},{ar:"نوع بيانات",en:"A data type"}],a:1},
+{q:{ar:"أي من التالي يُعتبر Algorithm للبحث؟",en:"Which of the following is a search algorithm?"},opts:[{ar:"Bubble Sort",en:"Bubble Sort"},{ar:"Binary Search",en:"Binary Search"},{ar:"Merge Sort",en:"Merge Sort"},{ar:"Stack",en:"Stack"}],a:1},
+{q:{ar:"ما شرط استخدام Binary Search؟",en:"What is the requirement for using Binary Search?"},opts:[{ar:"البيانات عشوائية",en:"Data is random"},{ar:"البيانات مرتبة",en:"Data is sorted"},{ar:"البيانات نصية",en:"Data is text"},{ar:"البيانات فارغة",en:"Data is empty"}],a:1},
+{q:{ar:"ما وظيفة Sorting Algorithms؟",en:"What is the function of Sorting Algorithms?"},opts:[{ar:"البحث عن البيانات",en:"Search data"},{ar:"ترتيب البيانات",en:"Sort data"},{ar:"حذف البيانات",en:"Delete data"},{ar:"تشفير البيانات",en:"Encrypt data"}],a:1},
+{q:{ar:"أي Algorithm تعتمد على مقارنة العناصر المجاورة؟",en:"Which algorithm relies on comparing adjacent elements?"},opts:[{ar:"Binary Search",en:"Binary Search"},{ar:"Bubble Sort",en:"Bubble Sort"},{ar:"Merge Sort",en:"Merge Sort"},{ar:"DFS",en:"DFS"}],a:1},
+{q:{ar:"ما أفضل Time Complexity للـ Binary Search؟",en:"What is the best time complexity for Binary Search?"},opts:[{ar:"O(n)",en:"O(n)"},{ar:"O(log n)",en:"O(log n)"},{ar:"O(n²)",en:"O(n²)"},{ar:"O(1)",en:"O(1)"}],a:1},
+{q:{ar:"ماذا تعني O(n)؟",en:"What does O(n) mean?"},opts:[{ar:"زمن ثابت",en:"Constant time"},{ar:"زمن لوغاريتمي",en:"Logarithmic time"},{ar:"الزمن يزداد مع حجم البيانات",en:"Time grows with data size"},{ar:"لا يعتمد على البيانات",en:"Independent of data"}],a:2},
+{q:{ar:"أي من التالي أسرع غالبًا في البحث داخل بيانات مرتبة؟",en:"Which is generally faster for searching sorted data?"},opts:[{ar:"Linear Search",en:"Linear Search"},{ar:"Binary Search",en:"Binary Search"},{ar:"Bubble Sort",en:"Bubble Sort"},{ar:"Queue",en:"Queue"}],a:1},
+{q:{ar:"ما الهدف من تحليل الـ Time Complexity؟",en:"What is the goal of Time Complexity analysis?"},opts:[{ar:"معرفة حجم البرنامج",en:"Know the program size"},{ar:"قياس كفاءة الخوارزمية",en:"Measure algorithm efficiency"},{ar:"حذف الأخطاء",en:"Remove errors"},{ar:"إنشاء متغيرات",en:"Create variables"}],a:1},
+{q:{ar:"أي خوارزمية تُستخدم لتقسيم المشكلة لأجزاء أصغر؟",en:"Which algorithm is used to divide a problem into smaller parts?"},opts:[{ar:"Divide and Conquer",en:"Divide and Conquer"},{ar:"Linear Search",en:"Linear Search"},{ar:"Stack",en:"Stack"},{ar:"Queue",en:"Queue"}],a:0},
+];
+
+// Fill format: { q:{ar,en}, accept:[strings...] (lowercase, accepted answers) }
+const sec1_fill = [
+{q:{ar:"الكلمة المستخدمة لإنشاء Loop تتكرر عددًا محددًا من المرات هي ________",en:"The keyword used to create a loop that repeats a fixed number of times is ________"},accept:["for"]},
+{q:{ar:"العملية المستخدمة لإضافة عنصر إلى الـ Stack تُسمى ________",en:"The operation used to add an element to a Stack is called ________"},accept:["push"]},
+{q:{ar:"العملية المستخدمة لحذف عنصر من الـ Queue تُسمى ________",en:"The operation used to remove an element from a Queue is called ________"},accept:["dequeue"]},
+{q:{ar:"الـ Class هو ________ لإنشاء Objects",en:"A Class is a ________ for creating Objects"},accept:["قالب","template"]},
+{q:{ar:"الـ Object هو ________ من الـ Class",en:"An Object is a(n) ________ of a Class"},accept:["نسخة","instance","copy"]},
+{q:{ar:"الخوارزمية المستخدمة للبحث داخل بيانات مرتبة بسرعة هي ________",en:"The algorithm used to quickly search sorted data is ________"},accept:["binary search","البحث الثنائي"]},
+{q:{ar:"الجملة الشرطية المستخدمة لاتخاذ قرار في البرمجة هي ________",en:"The conditional statement used to make decisions in programming is ________"},accept:["if"]},
+{q:{ar:"النوع الذي يخزن True أو False هو ________",en:"The data type that stores True or False is ________"},accept:["boolean","bool"]},
+{q:{ar:"مفهوم OOP المسؤول عن إخفاء التفاصيل المعقدة يسمى ________",en:"The OOP concept responsible for hiding complex details is called ________"},accept:["abstraction","التجريد"]},
+{q:{ar:"ترتيب البيانات تصاعديًا أو تنازليًا يسمى ________",en:"Arranging data in ascending or descending order is called ________"},accept:["sorting","ترتيب","الفرز"]},
+];
+
+const sec2_mcq = [
+{q:{ar:"ما هو تحليل البيانات؟",en:"What is Data Analysis?"},opts:[{ar:"تصميم الألعاب",en:"Game design"},{ar:"جمع وفهم البيانات لاستخراج معلومات مفيدة",en:"Collecting and understanding data to extract useful information"},{ar:"إنشاء مواقع إلكترونية",en:"Building websites"},{ar:"إصلاح أجهزة الكمبيوتر",en:"Fixing computers"}],a:1},
+{q:{ar:"أي من التالي يُعتبر مثالًا على البيانات؟",en:"Which of the following is an example of data?"},opts:[{ar:"أسماء الطلاب ودرجاتهم",en:"Student names and grades"},{ar:"نظام التشغيل",en:"Operating system"},{ar:"لوحة المفاتيح",en:"Keyboard"},{ar:"المتصفح",en:"Browser"}],a:0},
+{q:{ar:"ما البرنامج الأشهر المستخدم في بداية تعلم تحليل البيانات؟",en:"What is the most popular tool for beginners learning data analysis?"},opts:[{ar:"Photoshop",en:"Photoshop"},{ar:"Excel",en:"Excel"},{ar:"PowerPoint",en:"PowerPoint"},{ar:"Paint",en:"Paint"}],a:1},
+{q:{ar:"ما وظيفة Excel في تحليل البيانات؟",en:"What is the function of Excel in data analysis?"},opts:[{ar:"تصميم الشعارات",en:"Logo design"},{ar:"تنظيم وتحليل البيانات",en:"Organizing and analyzing data"},{ar:"صناعة الفيديوهات",en:"Video making"},{ar:"تشغيل الألعاب",en:"Running games"}],a:1},
+{q:{ar:"الصف في Excel يُرمز له بـ:",en:"In Excel, a row is labeled with:"},opts:[{ar:"أرقام",en:"Numbers"},{ar:"حروف",en:"Letters"},{ar:"رموز",en:"Symbols"},{ar:"ألوان",en:"Colors"}],a:0},
+{q:{ar:"العمود في Excel يُرمز له بـ:",en:"In Excel, a column is labeled with:"},opts:[{ar:"أرقام",en:"Numbers"},{ar:"حروف",en:"Letters"},{ar:"صور",en:"Images"},{ar:"معادلات",en:"Formulas"}],a:1},
+{q:{ar:"ما وظيفة المعادلة SUM؟",en:"What is the function of the SUM formula?"},opts:[{ar:"إيجاد المتوسط",en:"Find the average"},{ar:"جمع الأرقام",en:"Add numbers"},{ar:"ترتيب البيانات",en:"Sort data"},{ar:"حذف البيانات",en:"Delete data"}],a:1},
+{q:{ar:"ما وظيفة المعادلة AVERAGE؟",en:"What is the function of the AVERAGE formula?"},opts:[{ar:"حساب المتوسط",en:"Calculate the average"},{ar:"حساب المجموع",en:"Calculate the sum"},{ar:"حذف القيم",en:"Delete values"},{ar:"البحث عن البيانات",en:"Search data"}],a:0},
+{q:{ar:"أي نوع من الرسوم البيانية مناسب للمقارنة بين القيم؟",en:"Which chart type is suitable for comparing values?"},opts:[{ar:"Pie Chart",en:"Pie Chart"},{ar:"Bar Chart",en:"Bar Chart"},{ar:"Map",en:"Map"},{ar:"Text Box",en:"Text Box"}],a:1},
+{q:{ar:"الرسم البياني الدائري Pie Chart يُستخدم غالبًا لعرض:",en:"A Pie Chart is often used to show:"},opts:[{ar:"النسب المئوية",en:"Percentages"},{ar:"النصوص",en:"Texts"},{ar:"الصور",en:"Images"},{ar:"الأكواد",en:"Codes"}],a:0},
+{q:{ar:"ما الهدف من تنظيف البيانات Data Cleaning؟",en:"What is the goal of Data Cleaning?"},opts:[{ar:"زيادة حجم الملف",en:"Increase file size"},{ar:"إزالة الأخطاء والبيانات المكررة",en:"Remove errors and duplicate data"},{ar:"حذف كل البيانات",en:"Delete all data"},{ar:"إنشاء صور",en:"Create images"}],a:1},
+{q:{ar:"أي من التالي يُعتبر أداة لتحليل البيانات؟",en:"Which of the following is a data analysis tool?"},opts:[{ar:"Python",en:"Python"},{ar:"Excel",en:"Excel"},{ar:"Power BI",en:"Power BI"},{ar:"جميع ما سبق",en:"All of the above"}],a:3},
+{q:{ar:"ما المقصود بـ Dataset؟",en:"What is meant by a Dataset?"},opts:[{ar:"لعبة إلكترونية",en:"A video game"},{ar:"مجموعة بيانات",en:"A collection of data"},{ar:"نوع كمبيوتر",en:"A type of computer"},{ar:"ملف صوتي",en:"An audio file"}],a:1},
+{q:{ar:"أي من التالي يُعتبر نوع بيانات؟",en:"Which of the following is a data type?"},opts:[{ar:"Number",en:"Number"},{ar:"Text",en:"Text"},{ar:"Date",en:"Date"},{ar:"جميع ما سبق",en:"All of the above"}],a:3},
+{q:{ar:"ما وظيفة الفلاتر Filter في Excel؟",en:"What is the function of Filters in Excel?"},opts:[{ar:"حذف الملف",en:"Delete the file"},{ar:"عرض بيانات محددة فقط",en:"Show only specific data"},{ar:"إنشاء صور",en:"Create images"},{ar:"قفل الملف",en:"Lock the file"}],a:1},
+{q:{ar:"ما فائدة الفرز Sorting؟",en:"What is the benefit of Sorting?"},opts:[{ar:"ترتيب البيانات",en:"Arranging data"},{ar:"حذف البيانات",en:"Deleting data"},{ar:"طباعة البيانات",en:"Printing data"},{ar:"تغيير الألوان",en:"Changing colors"}],a:0},
+{q:{ar:"أي نوع بيانات يحتوي على كلمات أو حروف؟",en:"Which data type contains words or letters?"},opts:[{ar:"Number",en:"Number"},{ar:"Text",en:"Text"},{ar:"Boolean",en:"Boolean"},{ar:"Date",en:"Date"}],a:1},
+{q:{ar:"ما وظيفة COUNT؟",en:"What is the function of COUNT?"},opts:[{ar:"جمع الأرقام",en:"Add numbers"},{ar:"عدّ الخلايا",en:"Count cells"},{ar:"ترتيب البيانات",en:"Sort data"},{ar:"حذف الصفوف",en:"Delete rows"}],a:1},
+{q:{ar:"أي من التالي يُستخدم لعرض البيانات بشكل بصري؟",en:"Which of the following is used to display data visually?"},opts:[{ar:"Charts",en:"Charts"},{ar:"Variables",en:"Variables"},{ar:"Loops",en:"Loops"},{ar:"Classes",en:"Classes"}],a:0},
+{q:{ar:"ماذا يعني KPI؟",en:"What does KPI mean?"},opts:[{ar:"نوع برنامج",en:"A program type"},{ar:"مؤشر أداء",en:"A performance indicator"},{ar:"قاعدة بيانات",en:"A database"},{ar:"لغة برمجة",en:"A programming language"}],a:1},
+{q:{ar:"أي من التالي يُعتبر قاعدة بيانات؟",en:"Which of the following is a database?"},opts:[{ar:"MySQL",en:"MySQL"},{ar:"Word",en:"Word"},{ar:"Paint",en:"Paint"},{ar:"Zoom",en:"Zoom"}],a:0},
+{q:{ar:"ما الهدف من تحليل البيانات في الشركات؟",en:"What is the goal of data analysis in companies?"},opts:[{ar:"اتخاذ قرارات أفضل",en:"Making better decisions"},{ar:"زيادة حجم الملفات",en:"Increasing file size"},{ar:"تشغيل الألعاب",en:"Running games"},{ar:"حذف البيانات",en:"Deleting data"}],a:0},
+{q:{ar:"أي من التالي يُستخدم لكتابة استعلامات قواعد البيانات؟",en:"Which of the following is used to write database queries?"},opts:[{ar:"HTML",en:"HTML"},{ar:"SQL",en:"SQL"},{ar:"CSS",en:"CSS"},{ar:"Java",en:"Java"}],a:1},
+{q:{ar:"ما وظيفة Pivot Table في Excel؟",en:"What is the function of a Pivot Table in Excel?"},opts:[{ar:"تحليل وتلخيص البيانات",en:"Analyze and summarize data"},{ar:"حذف البيانات",en:"Delete data"},{ar:"إنشاء فيديو",en:"Create video"},{ar:"حماية الجهاز",en:"Protect the device"}],a:0},
+{q:{ar:"البيانات المكررة تُعتبر:",en:"Duplicate data is considered:"},opts:[{ar:"مفيدة دائمًا",en:"Always useful"},{ar:"مشكلة أحيانًا",en:"Sometimes a problem"},{ar:"نوع رسم بياني",en:"A chart type"},{ar:"لغة برمجة",en:"A programming language"}],a:1},
+{q:{ar:"أي من التالي مثال على البيانات الرقمية؟",en:"Which of the following is an example of numeric data?"},opts:[{ar:"Ahmed",en:"Ahmed"},{ar:"Cairo",en:"Cairo"},{ar:"150",en:"150"},{ar:"Excel",en:"Excel"}],a:2},
+{q:{ar:"ما أفضل طريقة لفهم البيانات بسرعة؟",en:"What is the best way to understand data quickly?"},opts:[{ar:"الرسوم البيانية",en:"Charts"},{ar:"حذف البيانات",en:"Deleting data"},{ar:"تغيير الخط",en:"Changing the font"},{ar:"تكبير الشاشة",en:"Zooming the screen"}],a:0},
+{q:{ar:"ما المقصود بـ Dashboard؟",en:"What is meant by a Dashboard?"},opts:[{ar:"لوحة لعرض البيانات والتقارير",en:"A panel for displaying data and reports"},{ar:"نوع كمبيوتر",en:"A type of computer"},{ar:"لغة برمجة",en:"A programming language"},{ar:"ملف نصي",en:"A text file"}],a:0},
+{q:{ar:"أي من التالي يساعد في اتخاذ القرار؟",en:"Which of the following helps in decision making?"},opts:[{ar:"تحليل البيانات",en:"Data analysis"},{ar:"الألعاب",en:"Games"},{ar:"الصور",en:"Images"},{ar:"المتصفحات",en:"Browsers"}],a:0},
+{q:{ar:"Power BI يُستخدم في:",en:"Power BI is used for:"},opts:[{ar:"تصميم الصور",en:"Image design"},{ar:"تحليل البيانات وإنشاء التقارير",en:"Data analysis and creating reports"},{ar:"تشغيل الفيديوهات",en:"Playing videos"},{ar:"برمجة الألعاب",en:"Game programming"}],a:1},
+];
+
+const sec2_fill = [
+{q:{ar:"البرنامج الأكثر استخدامًا في بداية تعلم تحليل البيانات هو ________",en:"The most commonly used program for beginners in data analysis is ________"},accept:["excel"]},
+{q:{ar:"المعادلة المستخدمة لجمع الأرقام في Excel هي ________",en:"The formula used to add numbers in Excel is ________"},accept:["sum"]},
+{q:{ar:"المعادلة المستخدمة لحساب المتوسط هي ________",en:"The formula used to calculate the average is ________"},accept:["average"]},
+{q:{ar:"عملية ترتيب البيانات تُسمى ________",en:"The process of arranging data is called ________"},accept:["sorting","ترتيب","الفرز"]},
+{q:{ar:"إزالة الأخطاء من البيانات تُسمى ________",en:"Removing errors from data is called ________"},accept:["data cleaning","تنظيف البيانات"]},
+{q:{ar:"الرسم البياني المستخدم لعرض النسب المئوية هو ________",en:"The chart used to display percentages is ________"},accept:["pie chart","الرسم الدائري"]},
+{q:{ar:"SQL تُستخدم للتعامل مع ________",en:"SQL is used to work with ________"},accept:["قواعد البيانات","databases","database"]},
+{q:{ar:"مجموعة البيانات تُسمى ________",en:"A collection of data is called ________"},accept:["dataset"]},
+{q:{ar:"Pivot Table تُستخدم في ________ البيانات",en:"A Pivot Table is used to ________ data"},accept:["تحليل","analyze","analyzing","analysis"]},
+{q:{ar:"Power BI يُستخدم لإنشاء ________ وتقارير",en:"Power BI is used to create ________ and reports"},accept:["dashboards","dashboard","لوحات معلومات","لوحات تحكم"]},
+];
+
+/* ====================== STATE ====================== */
+let lang = 'ar';
+let userName = '';
+let timeLeft = 35 * 60; // seconds
+let timerInterval = null;
+let currentSectionIndex = 0; // 0: sec1 mcq, 1: sec1 fill, 2: sec2 mcq, 3: sec2 fill
+let answers = {
+  sec1_mcq: new Array(sec1_mcq.length).fill(null),
+  sec1_fill: new Array(sec1_fill.length).fill(''),
+  sec2_mcq: new Array(sec2_mcq.length).fill(null),
+  sec2_fill: new Array(sec2_fill.length).fill('')
+};
+let examFinished = false;
+
+const sectionsOrder = [
+  {key:'sec1_mcq', data: sec1_mcq, type:'mcq', titleKey:'sec1Title', partKey:'part1'},
+  {key:'sec1_fill', data: sec1_fill, type:'fill', titleKey:'sec1Title', partKey:'part2'},
+  {key:'sec2_mcq', data: sec2_mcq, type:'mcq', titleKey:'sec2Title', partKey:'part1'},
+  {key:'sec2_fill', data: sec2_fill, type:'fill', titleKey:'sec2Title', partKey:'part2'}
+];
+
+/* ====================== LANGUAGE ====================== */
+function t(key){
+  return UI[lang][key];
+}
+
+function toggleLang(){
+  lang = (lang === 'ar') ? 'en' : 'ar';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+  document.getElementById('langBtn').textContent = (lang === 'ar') ? 'English' : 'العربية';
+  applyStaticTranslations();
+  if (!document.getElementById('examScreen').classList.contains('hidden')){
+    renderSection();
+  }
+  if (!document.getElementById('resultScreen').classList.contains('hidden')){
+    renderResult();
+  }
+}
+
+function applyStaticTranslations(){
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (UI[lang][key] !== undefined) el.textContent = UI[lang][key];
+  });
+  document.getElementById('nameInput').placeholder = t('namePlaceholder');
+}
+
+/* ====================== EXAM FLOW ====================== */
+function startExam(){
+  const nameVal = document.getElementById('nameInput').value.trim();
+  if (!nameVal){
+    alert(t('pleaseEnterName'));
+    return;
+  }
+  userName = nameVal;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('examScreen').classList.remove('hidden');
+  document.getElementById('userNameDisplay').textContent = userName;
+  startTimer();
+  renderSection();
+}
+
+function startTimer(){
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0){
+      clearInterval(timerInterval);
+      alert(t('timeUp'));
+      submitExam();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay(){
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  document.getElementById('timer').textContent =
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function renderSection(){
+  const sec = sectionsOrder[currentSectionIndex];
+  document.getElementById('sectionTitle').textContent = t(sec.titleKey) + ' - ' + t(sec.partKey);
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  sec.data.forEach((item, idx) => {
+    const qDiv = document.createElement('div');
+    qDiv.className = 'question';
+
+    const qText = document.createElement('div');
+    qText.className = 'qtext';
+    qText.textContent = (idx+1) + '. ' + item.q[lang];
+    qDiv.appendChild(qText);
+
+    if (sec.type === 'mcq'){
+      const optsDiv = document.createElement('div');
+      optsDiv.className = 'options';
+      item.opts.forEach((opt, oIdx) => {
+        const lbl = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = sec.key + '_' + idx;
+        input.value = oIdx;
+        if (answers[sec.key][idx] === oIdx) input.checked = true;
+        input.onchange = () => { answers[sec.key][idx] = oIdx; };
+        lbl.appendChild(input);
+        const span = document.createElement('span');
+        span.textContent = opt[lang];
+        lbl.appendChild(span);
+        optsDiv.appendChild(lbl);
+      });
+      qDiv.appendChild(optsDiv);
+    } else {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'fillinput';
+      input.placeholder = t('fillPlaceholder');
+      input.value = answers[sec.key][idx] || '';
+      input.oninput = (e) => { answers[sec.key][idx] = e.target.value; };
+      qDiv.appendChild(input);
+    }
+
+    container.appendChild(qDiv);
+  });
+
+  document.getElementById('progressText').textContent = '';
+
+  const isLast = currentSectionIndex === sectionsOrder.length - 1;
+  document.getElementById('nextBtn').classList.toggle('hidden', isLast);
+  document.getElementById('submitBtn').classList.toggle('hidden', !isLast);
+
+  window.scrollTo(0,0);
+}
+
+function isSectionAnswered(){
+  const sec = sectionsOrder[currentSectionIndex];
+  if (sec.type === 'mcq'){
+    return answers[sec.key].every(a => a !== null);
+  } else {
+    return answers[sec.key].every(a => a && a.trim() !== '');
+  }
+}
+
+function nextSection(){
+  if (!isSectionAnswered()){
+    alert(t('pleaseAnswerAll'));
+    return;
+  }
+  currentSectionIndex++;
+  renderSection();
+}
+
+function submitExam(){
+  if (examFinished) return;
+  if (currentSectionIndex === sectionsOrder.length - 1 && !isSectionAnswered() && timeLeft > 0){
+    alert(t('pleaseAnswerAll'));
+    return;
+  }
+  examFinished = true;
+  clearInterval(timerInterval);
+  document.getElementById('examScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  renderResult();
+}
+
+/* ====================== SCORING & RESULT ====================== */
+function gradeMcq(data, given){
+  let score = 0;
+  const details = [];
+  data.forEach((item, idx) => {
+    const correct = (given[idx] === item.a);
+    if (correct) score++;
+    details.push({
+      question: item.q[lang],
+      yourAnswer: (given[idx] !== null) ? item.opts[given[idx]][lang] : null,
+      correctAnswer: item.opts[item.a][lang],
+      correct: correct
+    });
+  });
+  return {score, details};
+}
+
+function gradeFill(data, given){
+  let score = 0;
+  const details = [];
+  data.forEach((item, idx) => {
+    const userVal = (given[idx] || '').trim().toLowerCase();
+    const correct = item.accept.some(acc => acc.toLowerCase() === userVal);
+    if (correct) score++;
+    details.push({
+      question: item.q[lang],
+      yourAnswer: given[idx] ? given[idx] : null,
+      correctAnswer: item.accept[0],
+      correct: correct
+    });
+  });
+  return {score, details};
+}
+
+function getGradeLabel(percent){
+  const g = UI[lang].grades;
+  if (percent >= 90) return g.excellent;
+  if (percent >= 75) return g.veryGood;
+  if (percent >= 60) return g.good;
+  if (percent >= 50) return g.pass;
+  return g.fail;
+}
+
+function renderResult(){
+  const r1mcq = gradeMcq(sec1_mcq, answers.sec1_mcq);
+  const r1fill = gradeFill(sec1_fill, answers.sec1_fill);
+  const r2mcq = gradeMcq(sec2_mcq, answers.sec2_mcq);
+  const r2fill = gradeFill(sec2_fill, answers.sec2_fill);
+
+  const sec1Score = r1mcq.score + r1fill.score;
+  const sec1Total = sec1_mcq.length + sec1_fill.length;
+  const sec2Score = r2mcq.score + r2fill.score;
+  const sec2Total = sec2_mcq.length + sec2_fill.length;
+  const totalScore = sec1Score + sec2Score;
+  const totalQuestions = sec1Total + sec2Total;
+  const percent = Math.round((totalScore / totalQuestions) * 1000) / 10;
+
+  const usedSeconds = (35*60) - timeLeft;
+  const usedMin = Math.floor(usedSeconds/60);
+  const usedSec = usedSeconds % 60;
+  const timeUsedStr = String(usedMin).padStart(2,'0') + ':' + String(usedSec).padStart(2,'0');
+
+  const body = document.getElementById('resultBody');
+  body.innerHTML = `
+    <div class="result-row"><span>${t('nameLabel')}</span><strong>${escapeHtml(userName)}</strong></div>
+    <div class="result-row"><span>${t('section1Score')}</span><strong>${sec1Score} / ${sec1Total}</strong></div>
+    <div class="result-row"><span>${t('section2Score')}</span><strong>${sec2Score} / ${sec2Total}</strong></div>
+    <div class="result-row"><span>${t('scoreLabel')}</span><strong>${totalScore} / ${totalQuestions}</strong></div>
+    <div class="result-row"><span>${t('percentLabel')}</span><strong>${percent}%</strong></div>
+    <div class="result-row"><span>${t('timeUsed')}</span><strong>${timeUsedStr}</strong></div>
+    <div class="grade">${t('evaluation')}: ${getGradeLabel(percent)}</div>
+  `;
+
+  const review = document.getElementById('reviewBody');
+  review.innerHTML = '';
+  const allDetails = [
+    ...r1mcq.details, ...r1fill.details, ...r2mcq.details, ...r2fill.details
+  ];
+  allDetails.forEach((d, i) => {
+    const div = document.createElement('div');
+    div.className = 'reviewQ';
+    div.innerHTML = `
+      <div class="qtext">${i+1}. ${escapeHtml(d.question)}</div>
+      <div class="${d.correct ? 'ans-correct' : 'ans-wrong'}">${t('yourAnswer')}: ${d.yourAnswer ? escapeHtml(d.yourAnswer) : t('noAnswer')}</div>
+      ${!d.correct ? `<div class="ans-correct">${t('correctAnswer')}: ${escapeHtml(d.correctAnswer)}</div>` : ''}
+    `;
+    review.appendChild(div);
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ====================== INIT ====================== */
+applyStaticTranslations();
+
+// Preview helper: open with ?preview=result to jump straight to the result screen
+// with sample (mixed correct/incorrect) answers, for design review purposes only.
+if (new URLSearchParams(window.location.search).get('preview') === 'result'){
+  userName = 'محمد أحمد';
+  timeLeft = 35*60 - (12*60 + 34); // pretend 12:34 used
+  sec1_mcq.forEach((item, idx) => {
+    answers.sec1_mcq[idx] = (idx % 5 === 0) ? (item.a + 1) % 4 : item.a;
+  });
+  sec1_fill.forEach((item, idx) => {
+    answers.sec1_fill[idx] = (idx % 4 === 0) ? 'wrong' : item.accept[0];
+  });
+  sec2_mcq.forEach((item, idx) => {
+    answers.sec2_mcq[idx] = (idx % 6 === 0) ? (item.a + 1) % 4 : item.a;
+  });
+  sec2_fill.forEach((item, idx) => {
+    answers.sec2_fill[idx] = (idx % 4 === 0) ? 'wrong' : item.accept[0];
+  });
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('examScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  examFinished = true;
+  renderResult();
+}
+</script>
+
+</body>
+</html>
